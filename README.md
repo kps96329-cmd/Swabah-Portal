@@ -1,4 +1,4 @@
-# BatchLink Portal
+# Swabah Portal
 
 An installable, responsive batch directory designed for GitHub Pages and Firebase.
 
