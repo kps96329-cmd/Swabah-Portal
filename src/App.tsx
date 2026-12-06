@@ -1,0 +1,285 @@
+import { useEffect, useState } from 'react';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import type { AboutContent, ADCPost, BatchUpdate, CommitteeMember, Profile } from './types';
+import { DEMO_ABOUT, DEMO_ADC_POSTS, DEMO_COMMITTEE, DEMO_PROFILES, DEMO_UPDATES } from './data/demoData';
+import { AboutPage } from './components/AboutPage';
+import { AuthModal } from './components/AuthModal';
+import { DashboardPage } from './components/DashboardPage';
+import { DirectoryPage } from './components/DirectoryPage';
+import { ADCPage } from './components/ADCPage';
+import { UpdatesPage } from './components/UpdatesPage';
+import { ProfileFormModal } from './components/ProfileFormModal';
+import { Bell, Briefcase, GraduationCap, Home, Info, LogIn, LogOut, Users } from 'lucide-react';
+
+type Tab = 'about' | 'home' | 'swabah' | 'adc' | 'updates';
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<Tab>('about');
+  const [showAuth, setShowAuth] = useState(false);
+  const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
+
+  // App Data State
+  const [currentUser, setCurrentUser] = useState<Profile | null>(null);
+  const [profiles, setProfiles] = useState<Profile[]>(DEMO_PROFILES);
+  const [about, setAbout] = useState<AboutContent>(DEMO_ABOUT);
+  const [committee, setCommittee] = useState<CommitteeMember[]>(DEMO_COMMITTEE);
+  const [adcPosts, setAdcPosts] = useState<ADCPost[]>(DEMO_ADC_POSTS);
+  const [updates, setUpdates] = useState<BatchUpdate[]>(DEMO_UPDATES);
+
+  // Load Supabase session & data if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const loadPublicData = async () => {
+      const { data: aboutData } = await supabase!.from('about_content').select('*').eq('id', 1).single();
+      if (aboutData) setAbout(aboutData);
+      const { data: commData } = await supabase!.from('committee_members').select('*').order('sort_order');
+      if (commData) setCommittee(commData);
+    };
+
+    const loadPrivateData = async (userId: string) => {
+      const { data: profData } = await supabase!.from('profiles').select('*').order('full_name');
+      if (profData) {
+        setProfiles(profData);
+        const me = profData.find((p) => p.id === userId) || null;
+        setCurrentUser(me);
+        if (me && !me.profile_completed) {
+          setEditingProfile(me);
+        }
+      }
+      const { data: adcData } = await supabase!.from('adc_posts').select('*').order('created_at', { ascending: false });
+      if (adcData) setAdcPosts(adcData);
+      const { data: updData } = await supabase!.from('updates').select('*').order('created_at', { ascending: false });
+      if (updData) setUpdates(updData);
+    };
+
+    loadPublicData();
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        loadPrivateData(session.user.id);
+        setActiveTab('home');
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        loadPrivateData(session.user.id);
+        setActiveTab('home');
+      } else {
+        setCurrentUser(null);
+        setActiveTab('about');
+      }
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const handleDemoLogin = (asAdmin: boolean) => {
+    const user = asAdmin ? DEMO_PROFILES[0] : DEMO_PROFILES[1];
+    setCurrentUser(user);
+    setActiveTab('home');
+  };
+
+  const handleSignOut = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
+    setCurrentUser(null);
+    setActiveTab('about');
+  };
+
+  const handleSaveAbout = async (updated: AboutContent) => {
+    setAbout(updated);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('about_content').update(updated).eq('id', 1);
+    }
+  };
+
+  const handleAddCommittee = async (member: Omit<CommitteeMember, 'id'>) => {
+    const newMember: CommitteeMember = { ...member, id: crypto.randomUUID() };
+    setCommittee([...committee, newMember]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('committee_members').insert(member);
+    }
+  };
+
+  const handleDeleteCommittee = async (id: string) => {
+    setCommittee(committee.filter((c) => c.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('committee_members').delete().eq('id', id);
+    }
+  };
+
+  const handleSaveProfile = async (updated: Profile) => {
+    setProfiles(profiles.map((p) => (p.id === updated.id ? updated : p)));
+    if (currentUser?.id === updated.id) setCurrentUser(updated);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('profiles').update(updated).eq('id', updated.id);
+    }
+  };
+
+  const handleCreateADCPost = async (post: Omit<ADCPost, 'id' | 'author_id' | 'created_at'>) => {
+    if (!currentUser) return;
+    const newPost: ADCPost = {
+      ...post,
+      id: crypto.randomUUID(),
+      author_id: currentUser.id,
+      author_name: currentUser.full_name,
+      created_at: new Date().toISOString(),
+    };
+    setAdcPosts([newPost, ...adcPosts]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('adc_posts').insert({ ...post, author_id: currentUser.id });
+    }
+  };
+
+  const handleCreateUpdate = async (update: Omit<BatchUpdate, 'id' | 'author_id' | 'created_at'>) => {
+    if (!currentUser) return;
+    const newUpdate: BatchUpdate = {
+      ...update,
+      id: crypto.randomUUID(),
+      author_id: currentUser.id,
+      author_name: currentUser.full_name,
+      created_at: new Date().toISOString(),
+    };
+    setUpdates([newUpdate, ...updates]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('updates').insert({ ...update, author_id: currentUser.id });
+    }
+  };
+
+  const navItems: { id: Tab; label: string; icon: typeof Home; private: boolean }[] = [
+    { id: 'home', label: 'Home', icon: Home, private: true },
+    { id: 'swabah', label: 'Swabah', icon: Users, private: true },
+    { id: 'adc', label: 'ADC', icon: Briefcase, private: true },
+    { id: 'updates', label: 'Updates', icon: Bell, private: true },
+    { id: 'about', label: 'About', icon: Info, private: false },
+  ];
+
+  const visibleNav = navItems.filter((item) => !item.private || Boolean(currentUser));
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 sm:pb-0">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-amber-300">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="font-bold text-slate-900 text-sm sm:text-base block leading-tight">Swabah Portal</span>
+              <span className="text-[11px] text-slate-500 block">29th Batch • DHIU</span>
+            </div>
+          </div>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden sm:flex items-center gap-1">
+            {visibleNav.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
+                    active ? 'bg-emerald-50 text-emerald-900' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" /> {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div>
+            {currentUser ? (
+              <button
+                onClick={handleSignOut}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign Out
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowAuth(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" /> Sign In
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 pt-6">
+        {activeTab === 'about' && (
+          <AboutPage
+            about={about}
+            committee={committee}
+            isAdmin={Boolean(currentUser?.is_admin)}
+            onSaveAbout={handleSaveAbout}
+            onAddCommittee={handleAddCommittee}
+            onDeleteCommittee={handleDeleteCommittee}
+            onOpenAuth={() => setShowAuth(true)}
+            isAuthenticated={Boolean(currentUser)}
+          />
+        )}
+        {activeTab === 'home' && currentUser && (
+          <DashboardPage
+            profile={currentUser}
+            onEdit={() => setEditingProfile(currentUser)}
+            totalMembers={profiles.length}
+            totalOpportunities={adcPosts.length}
+          />
+        )}
+        {activeTab === 'swabah' && currentUser && (
+          <DirectoryPage
+            profiles={profiles}
+            isAdmin={currentUser.is_admin}
+            onEditProfile={(p) => setEditingProfile(p)}
+          />
+        )}
+        {activeTab === 'adc' && currentUser && (
+          <ADCPage posts={adcPosts} onCreatePost={handleCreateADCPost} />
+        )}
+        {activeTab === 'updates' && currentUser && (
+          <UpdatesPage updates={updates} onCreateUpdate={handleCreateUpdate} />
+        )}
+      </main>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md flex justify-around py-2">
+        {visibleNav.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-semibold cursor-pointer ${
+                active ? 'text-emerald-800' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} onDemoLogin={handleDemoLogin} />}
+      {editingProfile && (
+        <ProfileFormModal
+          profile={editingProfile}
+          onClose={() => setEditingProfile(null)}
+          onSave={handleSaveProfile}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
