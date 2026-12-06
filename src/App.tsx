@@ -37,15 +37,34 @@ export function App() {
       if (commData) setCommittee(commData);
     };
 
-    const loadPrivateData = async (userId: string) => {
+    const loadPrivateData = async (user: { id: string; email?: string; user_metadata?: Record<string, string> }) => {
       const { data: profData } = await supabase!.from('profiles').select('*').order('full_name');
-      if (profData) {
-        setProfiles(profData);
-        const me = profData.find((p) => p.id === userId) || null;
-        setCurrentUser(me);
-        if (me && !me.profile_completed) {
-          setEditingProfile(me);
-        }
+      const list = profData || [];
+      let me = list.find((p) => p.id === user.id) || null;
+      if (!me) {
+        me = {
+          id: user.id,
+          email: user.email || '',
+          full_name: user.user_metadata?.full_name || '',
+          avatar_url: user.user_metadata?.avatar_url || '',
+          whatsapp_number: '',
+          dh_education_status: 'Completed',
+          dh_convocation_status: 'Convocated',
+          external_education: '',
+          status_now: '',
+          major_achievements: '',
+          skills: [],
+          interests: [],
+          history: [],
+          is_admin: false,
+          profile_completed: false,
+        };
+        await supabase!.from('profiles').upsert({ id: me.id, email: me.email, full_name: me.full_name, avatar_url: me.avatar_url });
+      }
+      setProfiles(list.some((p) => p.id === me!.id) ? list : [me, ...list]);
+      setCurrentUser(me);
+      if (!me.profile_completed) {
+        setEditingProfile(me);
       }
       const { data: adcData } = await supabase!.from('adc_posts').select('*').order('created_at', { ascending: false });
       if (adcData) setAdcPosts(adcData);
@@ -57,14 +76,14 @@ export function App() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        loadPrivateData(session.user.id);
+        loadPrivateData(session.user);
         setActiveTab('home');
       }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        loadPrivateData(session.user.id);
+        loadPrivateData(session.user);
         setActiveTab('home');
       } else {
         setCurrentUser(null);
