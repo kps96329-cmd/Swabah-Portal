@@ -188,6 +188,28 @@ export function App() {
     }
   };
 
+  const handleDeleteProfile = async (id: string) => {
+    setProfiles(profiles.filter((p) => p.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('profiles').delete().eq('id', id);
+      if (error) alert('Error deleting member: ' + error.message);
+    }
+  };
+
+  const handleDeleteADCPost = async (id: string) => {
+    setAdcPosts(adcPosts.filter((p) => p.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('adc_posts').delete().eq('id', id);
+    }
+  };
+
+  const handleDeleteUpdate = async (id: string) => {
+    setUpdates(updates.filter((u) => u.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('updates').delete().eq('id', id);
+    }
+  };
+
   const navItems: { id: Tab; label: string; icon: typeof Home; private: boolean }[] = [
     { id: 'home', label: 'Home', icon: Home, private: true },
     { id: 'swabah', label: 'Swabah', icon: Users, private: true },
@@ -280,13 +302,26 @@ export function App() {
             profiles={profiles}
             isAdmin={currentUser.is_admin}
             onEditProfile={(p) => setEditingProfile(p)}
+            onDeleteProfile={handleDeleteProfile}
           />
         )}
         {activeTab === 'adc' && currentUser && (
-          <ADCPage posts={adcPosts} onCreatePost={handleCreateADCPost} />
+          <ADCPage
+            posts={adcPosts}
+            isAdmin={currentUser.is_admin}
+            currentUserId={currentUser.id}
+            onCreatePost={handleCreateADCPost}
+            onDeletePost={handleDeleteADCPost}
+          />
         )}
         {activeTab === 'updates' && currentUser && (
-          <UpdatesPage updates={updates} onCreateUpdate={handleCreateUpdate} />
+          <UpdatesPage
+            updates={updates}
+            isAdmin={currentUser.is_admin}
+            currentUserId={currentUser.id}
+            onCreateUpdate={handleCreateUpdate}
+            onDeleteUpdate={handleDeleteUpdate}
+          />
         )}
       </main>
 
