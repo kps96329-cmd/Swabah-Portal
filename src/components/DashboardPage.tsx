@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Profile } from '../types';
+import { isOneSignalConfigured, promptOneSignalPush } from '../lib/onesignal';
 import { Award, BellRing, Edit3, GraduationCap, ShieldCheck } from 'lucide-react';
 
 interface DashboardPageProps {
@@ -20,9 +21,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   );
 
   const requestNotifications = async () => {
-    if (typeof Notification === 'undefined') return;
-    const perm = await Notification.requestPermission();
-    setNotifStatus(perm);
+    if (isOneSignalConfigured) {
+      await promptOneSignalPush();
+    }
+    if (typeof Notification !== 'undefined') {
+      const perm = await Notification.requestPermission();
+      setNotifStatus(perm);
+    }
   };
 
   return (
