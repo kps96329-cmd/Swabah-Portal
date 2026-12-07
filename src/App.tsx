@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { initOneSignal, sendBatchPushNotification } from './lib/onesignal';
 import type { AboutContent, ADCPost, BatchUpdate, CommitteeMember, Profile } from './types';
 import { DEMO_ABOUT, DEMO_ADC_POSTS, DEMO_COMMITTEE, DEMO_PROFILES, DEMO_UPDATES } from './data/demoData';
 import { AboutPage } from './components/AboutPage';
@@ -26,8 +27,9 @@ export function App() {
   const [adcPosts, setAdcPosts] = useState<ADCPost[]>(DEMO_ADC_POSTS);
   const [updates, setUpdates] = useState<BatchUpdate[]>(DEMO_UPDATES);
 
-  // Load Supabase session & data if configured
+  // Initialize OneSignal & Load Supabase session
   useEffect(() => {
+    initOneSignal();
     if (!isSupabaseConfigured || !supabase) return;
 
     const loadPublicData = async () => {
@@ -171,6 +173,8 @@ export function App() {
     if (isSupabaseConfigured && supabase) {
       await supabase.from('adc_posts').insert({ ...post, author_id: currentUser.id });
     }
+    const prefix = post.category === 'seeking_job' ? 'Job Switch Request' : 'New ADC Opportunity';
+    await sendBatchPushNotification(`${prefix}: ${post.title}`, `${currentUser.full_name || 'A batchmate'} posted in ADC.`);
   };
 
   const handleCreateUpdate = async (update: Omit<BatchUpdate, 'id' | 'author_id' | 'created_at'>) => {
@@ -186,6 +190,7 @@ export function App() {
     if (isSupabaseConfigured && supabase) {
       await supabase.from('updates').insert({ ...update, author_id: currentUser.id });
     }
+    await sendBatchPushNotification(`Swabah Update: ${update.title}`, `${currentUser.full_name || 'A batchmate'} posted a ${update.tag} update.`);
   };
 
   const handleDeleteProfile = async (id: string) => {
