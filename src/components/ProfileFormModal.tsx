@@ -98,8 +98,9 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">WhatsApp / Phone Number</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">WhatsApp / Phone Number *</label>
               <input
+                required
                 placeholder="+91 9876543210"
                 value={form.whatsapp_number}
                 onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
@@ -109,7 +110,7 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Profile Photo</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Profile Photo *</label>
             <div className="flex flex-wrap items-center gap-3">
               <img
                 src={form.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(form.full_name || 'S')}&background=065f46&color=fff`}
@@ -122,6 +123,7 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
                 <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
               </label>
               <input
+                required
                 placeholder="Or paste Photo URL (https://...)"
                 value={form.avatar_url}
                 onChange={(e) => setForm({ ...form, avatar_url: e.target.value })}
@@ -132,8 +134,9 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">DH Education Status</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">DH Education Status *</label>
               <select
+                required
                 value={form.dh_education_status}
                 onChange={(e) => setForm({ ...form, dh_education_status: e.target.value as Profile['dh_education_status'] })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
@@ -145,8 +148,9 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">DH Convocation Details</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">DH Convocation Details *</label>
               <select
+                required
                 value={form.dh_convocation_status}
                 onChange={(e) => setForm({ ...form, dh_convocation_status: e.target.value as Profile['dh_convocation_status'] })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
@@ -160,8 +164,9 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Education (External) — Degree & University</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Education (External) — Degree & University *</label>
             <input
+              required
               placeholder="e.g. MA English, IGNOU"
               value={form.external_education}
               onChange={(e) => setForm({ ...form, external_education: e.target.value })}
@@ -170,8 +175,9 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Status Now — Current Role & Workplace / Course</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Status Now — Current Role & Workplace / Course *</label>
             <input
+              required
               placeholder="e.g. PhD Research Scholar at JNU, New Delhi"
               value={form.status_now}
               onChange={(e) => setForm({ ...form, status_now: e.target.value })}
