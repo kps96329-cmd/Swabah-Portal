@@ -134,7 +134,27 @@ export function App() {
     setProfiles(profiles.map((p) => (p.id === updated.id ? updated : p)));
     if (currentUser?.id === updated.id) setCurrentUser(updated);
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('profiles').update(updated).eq('id', updated.id);
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          full_name: updated.full_name,
+          avatar_url: updated.avatar_url,
+          whatsapp_number: updated.whatsapp_number,
+          dh_education_status: updated.dh_education_status,
+          dh_convocation_status: updated.dh_convocation_status,
+          external_education: updated.external_education,
+          status_now: updated.status_now,
+          major_achievements: updated.major_achievements,
+          skills: updated.skills,
+          interests: updated.interests,
+          history: updated.history,
+          profile_completed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', updated.id);
+      if (error) {
+        alert('Error saving profile: ' + error.message);
+      }
     }
   };
 
