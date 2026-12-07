@@ -87,14 +87,16 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({ profiles, isAdmin,
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
-                DH Status: {selected.dh_education_status}
-              </span>
-              <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-800">
-                Convocation: {selected.dh_convocation_status}
-              </span>
-            </div>
+            {isAdmin && (
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  DH Status: {selected.dh_education_status}
+                </span>
+                <span className="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-800">
+                  Convocation: {selected.dh_convocation_status}
+                </span>
+              </div>
+            )}
 
             {selected.status_now && (
               <div className="rounded-xl bg-slate-50 p-3.5 border border-slate-200/70">
