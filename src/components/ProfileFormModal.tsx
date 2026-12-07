@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { HistoryItem, Profile } from '../types';
-import { Plus, Save, Trash2, X } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { Plus, Save, Trash2, Upload, X } from 'lucide-react';
 
 interface ProfileFormModalProps {
   profile: Profile;
@@ -13,6 +14,29 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
   const [skillsText, setSkillsText] = useState(profile.skills.join(', '));
   const [interestsText, setInterestsText] = useState(profile.interests.join(', '));
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!isSupabaseConfigured || !supabase) {
+      const reader = new FileReader();
+      reader.onload = () => setForm((prev) => ({ ...prev, avatar_url: String(reader.result || '') }));
+      reader.readAsDataURL(file);
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `${profile.id}-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      setForm((prev) => ({ ...prev, avatar_url: data.publicUrl }));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const addHistoryItem = (type: 'education' | 'work') => {
     const item: HistoryItem = {
@@ -85,13 +109,25 @@ export const ProfileFormModal: React.FC<ProfileFormModalProps> = ({ profile, onC
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Profile Photo URL</label>
-            <input
-              placeholder="https://..."
-              value={form.avatar_url}
-              onChange={(e) => setForm({ ...form, avatar_url: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
-            />
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Profile Photo</label>
+            <div className="flex flex-wrap items-center gap-3">
+              <img
+                src={form.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(form.full_name || 'S')}&background=065f46&color=fff`}
+                alt="Preview"
+                className="w-12 h-12 rounded-full object-cover border border-slate-200"
+              />
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploading ? 'Uploading...' : 'Upload Photo'}
+                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              </label>
+              <input
+                placeholder="Or paste Photo URL (https://...)"
+                value={form.avatar_url}
+                onChange={(e) => setForm({ ...form, avatar_url: e.target.value })}
+                className="flex-1 min-w-[180px] rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
