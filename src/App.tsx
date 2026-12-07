@@ -258,6 +258,7 @@ export function App() {
           <AboutPage
             about={about}
             committee={committee}
+            profiles={profiles}
             isAdmin={Boolean(currentUser?.is_admin)}
             onSaveAbout={handleSaveAbout}
             onAddCommittee={handleAddCommittee}
