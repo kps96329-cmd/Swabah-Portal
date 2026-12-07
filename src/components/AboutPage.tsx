@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import type { AboutContent, CommitteeMember } from '../types';
-import { Award, BookOpen, Edit3, Plus, Save, Trash2, Users, X } from 'lucide-react';
+import type { AboutContent, CommitteeMember, Profile } from '../types';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { Award, BookOpen, Edit3, Plus, Save, Trash2, Upload, Users, X } from 'lucide-react';
 
 interface AboutPageProps {
   about: AboutContent;
   committee: CommitteeMember[];
+  profiles?: Profile[];
   isAdmin: boolean;
   onSaveAbout: (updated: AboutContent) => Promise<void>;
   onAddCommittee: (member: Omit<CommitteeMember, 'id'>) => Promise<void>;
@@ -16,6 +18,7 @@ interface AboutPageProps {
 export const AboutPage: React.FC<AboutPageProps> = ({
   about,
   committee,
+  profiles = [],
   isAdmin,
   onSaveAbout,
   onAddCommittee,
@@ -28,6 +31,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
   const [saving, setSaving] = useState(false);
 
   const [showAddMember, setShowAddMember] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [newMember, setNewMember] = useState({
     name: '',
     role: '',
@@ -35,6 +39,38 @@ export const AboutPage: React.FC<AboutPageProps> = ({
     bio: '',
     sort_order: committee.length + 1,
   });
+
+  const handleSelectBatchmate = (profileId: string) => {
+    const p = profiles.find((m) => m.id === profileId);
+    if (!p) return;
+    setNewMember((prev) => ({
+      ...prev,
+      name: p.full_name || p.email,
+      photo_url: p.avatar_url || '',
+    }));
+  };
+
+  const handleCommitteePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!isSupabaseConfigured || !supabase) {
+      const reader = new FileReader();
+      reader.onload = () => setNewMember((prev) => ({ ...prev, photo_url: String(reader.result || '') }));
+      reader.readAsDataURL(file);
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = `committee-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      setNewMember((prev) => ({ ...prev, photo_url: data.publicUrl }));
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -206,7 +242,24 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         {isAdmin && showAddMember && (
           <form onSubmit={handleAddMember} className="rounded-2xl bg-white p-5 border border-emerald-200 shadow-sm space-y-3">
             <h3 className="text-sm font-bold text-emerald-900">Add Committee Member</h3>
-            <div className="grid sm:grid-cols-3 gap-3">
+            {profiles.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Select from Batch Members (Auto-fills Name &amp; Photo)</label>
+                <select
+                  defaultValue=""
+                  onChange={(e) => handleSelectBatchmate(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
+                >
+                  <option value="" disabled>-- Choose a batchmate --</option>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name || p.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="grid sm:grid-cols-2 gap-3">
               <input
                 required
                 placeholder="Full Name"
@@ -221,12 +274,16 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
               />
-              <input
-                placeholder="Photo URL (optional)"
-                value={newMember.photo_url}
-                onChange={(e) => setNewMember({ ...newMember, photo_url: e.target.value })}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"
-              />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
+                <input type="file" accept="image/*" onChange={handleCommitteePhotoUpload} className="hidden" />
+              </label>
+              {newMember.photo_url && (
+                <img src={newMember.photo_url} alt="Preview" className="w-9 h-9 rounded-full object-cover border border-slate-200" />
+              )}
             </div>
             <input
               placeholder="Short bio / responsibility"
