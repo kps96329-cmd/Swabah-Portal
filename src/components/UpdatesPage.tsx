@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import type { BatchUpdate } from '../types';
-import { Bell, Plus } from 'lucide-react';
+import { Bell, Plus, Trash2 } from 'lucide-react';
 
 interface UpdatesPageProps {
   updates: BatchUpdate[];
+  isAdmin: boolean;
+  currentUserId: string;
   onCreateUpdate: (update: Omit<BatchUpdate, 'id' | 'author_id' | 'created_at'>) => Promise<void>;
+  onDeleteUpdate: (id: string) => Promise<void>;
 }
 
-export const UpdatesPage: React.FC<UpdatesPageProps> = ({ updates, onCreateUpdate }) => {
+export const UpdatesPage: React.FC<UpdatesPageProps> = ({ updates, isAdmin, currentUserId, onCreateUpdate, onDeleteUpdate }) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     title: '',
@@ -85,9 +88,20 @@ export const UpdatesPage: React.FC<UpdatesPageProps> = ({ updates, onCreateUpdat
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                 <Bell className="w-3 h-3" /> {u.tag}
               </span>
-              <span className="text-xs text-slate-400">
-                {u.author_name || 'Batchmate'} • {new Date(u.created_at).toLocaleDateString()}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-slate-400">
+                  {u.author_name || 'Batchmate'} • {new Date(u.created_at).toLocaleDateString()}
+                </span>
+                {(isAdmin || u.author_id === currentUserId) && (
+                  <button
+                    onClick={() => onDeleteUpdate(u.id)}
+                    title="Delete update"
+                    className="text-slate-300 hover:text-red-600 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
             <h3 className="text-base font-bold text-slate-900">{u.title}</h3>
             <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{u.content}</p>

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import type { ADCPost } from '../types';
-import { BellRing, Briefcase, ExternalLink, GraduationCap, MapPin, Plus, Search, UserCheck } from 'lucide-react';
+import { BellRing, Briefcase, ExternalLink, GraduationCap, MapPin, Plus, Search, Trash2, UserCheck } from 'lucide-react';
 
 interface ADCPageProps {
   posts: ADCPost[];
+  isAdmin: boolean;
+  currentUserId: string;
   onCreatePost: (post: Omit<ADCPost, 'id' | 'author_id' | 'created_at'>) => Promise<void>;
+  onDeletePost: (id: string) => Promise<void>;
 }
 
-export const ADCPage: React.FC<ADCPageProps> = ({ posts, onCreatePost }) => {
+export const ADCPage: React.FC<ADCPageProps> = ({ posts, isAdmin, currentUserId, onCreatePost, onDeletePost }) => {
   const [filter, setFilter] = useState<'all' | ADCPost['category']>('all');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
@@ -156,9 +159,20 @@ export const ADCPage: React.FC<ADCPageProps> = ({ posts, onCreatePost }) => {
                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${b.cls}`}>
                     <Icon className="w-3.5 h-3.5" /> {b.label}
                   </span>
-                  <span className="text-xs text-slate-400">
-                    Posted by <strong className="text-slate-600">{post.author_name || 'Batchmate'}</strong>
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-400">
+                      Posted by <strong className="text-slate-600">{post.author_name || 'Batchmate'}</strong>
+                    </span>
+                    {(isAdmin || post.author_id === currentUserId) && (
+                      <button
+                        onClick={() => onDeletePost(post.id)}
+                        title="Delete post"
+                        className="text-slate-300 hover:text-red-600 transition cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
                 {(post.organization || post.location) && (

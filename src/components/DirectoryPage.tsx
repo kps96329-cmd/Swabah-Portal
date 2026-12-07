@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import type { Profile } from '../types';
-import { Award, Briefcase, Edit3, GraduationCap, MessageCircle, Search, X } from 'lucide-react';
+import { Award, Briefcase, Edit3, GraduationCap, MessageCircle, Search, Trash2, X } from 'lucide-react';
 
 interface DirectoryPageProps {
   profiles: Profile[];
   isAdmin: boolean;
   onEditProfile: (profile: Profile) => void;
+  onDeleteProfile: (id: string) => Promise<void>;
 }
 
-export const DirectoryPage: React.FC<DirectoryPageProps> = ({ profiles, isAdmin, onEditProfile }) => {
+export const DirectoryPage: React.FC<DirectoryPageProps> = ({ profiles, isAdmin, onEditProfile, onDeleteProfile }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Profile | null>(null);
 
@@ -175,16 +176,30 @@ export const DirectoryPage: React.FC<DirectoryPageProps> = ({ profiles, isAdmin,
                 </a>
               )}
               {isAdmin && (
-                <button
-                  onClick={() => {
-                    const p = selected;
-                    setSelected(null);
-                    onEditProfile(p);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  <Edit3 className="w-4 h-4" /> Admin Edit
-                </button>
+                <>
+                  <button
+                    onClick={() => {
+                      const p = selected;
+                      setSelected(null);
+                      onEditProfile(p);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Edit3 className="w-4 h-4" /> Admin Edit
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (confirm(`Delete ${selected.full_name || 'this member'}?`)) {
+                        const id = selected.id;
+                        setSelected(null);
+                        onDeleteProfile(id);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" /> Delete
+                  </button>
+                </>
               )}
             </div>
           </div>
